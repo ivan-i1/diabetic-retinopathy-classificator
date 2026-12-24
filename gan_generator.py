@@ -1,12 +1,10 @@
 import os
 import time
-import numpy as np
 import pandas as pd
-import matplotlib.pyplot as plt
 
-from sklearn.model_selection import train_test_split
 import tensorflow as tf
 from gan_model import build_generator, build_discriminator
+from gan_utils import manifest_to_filename, normalize, save_image_grid
 
 # Params
 img_height = 64
@@ -27,7 +25,7 @@ checkpoint_dir = './training_checkpoints_gan'
 try:
     df = pd.read_csv(metadata_path)
     filename_column_name = 'Image name'
-    df['image_filename'] = df[filename_column_name].astype(str).str.split('.').str[0] + '.jpg'
+    df['image_filename'] = df[filename_column_name].map(manifest_to_filename)
     file_paths = [os.path.join(image_dir, fname) for fname in df['image_filename'].tolist()]
     print(f"Found {len(file_paths)} image paths")
 except Exception as e:
@@ -46,9 +44,7 @@ def load_and_normalize_image(path):
     image = tf.io.read_file(path)
     image = tf.io.decode_jpeg(image, channels=img_channels)
     image = tf.image.resize(image, [img_height, img_width])
-    # image = (tf.cast(image, tf.float32) - 127.5) / 127.5
-    image = ((tf.cast(image, tf.float32)) / 255.0)
-    return image
+    return normalize(tf.cast(image, tf.float32))
 
 # Shuffle
 AUTOTUNE = tf.data.AUTOTUNE
@@ -113,26 +109,7 @@ def train_step(real_images):
 
 def generate_and_save_images(model, epoch, test_input):
     predictions = model(test_input, training=False)
-    predictions = (predictions + 1) / 2.0
-
-    fig = plt.figure(figsize=(8, 8))
-    num_images_to_show = predictions.shape[0]
-    num_cols = int(np.sqrt(num_images_to_show))
-    num_rows = int(np.ceil(num_images_to_show / num_cols))
-
-    for i in range(predictions.shape[0]):
-        plt.subplot(num_rows, num_cols, i+1)
-        if predictions.shape[-1] == 1:
-             plt.imshow(predictions[i, :, :, 0] * 255, cmap='gray')
-        else:
-             plt.imshow(predictions[i] * 255)
-
-        plt.axis('off')
-
-    if not os.path.exists('gan_generated_images'):
-        os.makedirs('gan_generated_images')
-    plt.savefig('gan_generated_images/image_at_epoch_{:04d}.png'.format(epoch))
-    plt.close(fig)
+    save_image_grid(predictions, 'gan_generated_images/image_at_epoch_{:04d}.png'.format(epoch))
 
 print("Train start")
 seed = tf.random.normal([16, latent_dim])

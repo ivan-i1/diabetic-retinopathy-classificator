@@ -82,3 +82,16 @@ required to train.
 `./MLImages/All64/metadata.csv`. Both of those paths do resolve against the
 tracked in-repo data, but the pairing is probably not what you want; check it
 before running.
+
+With the filename matching fixed, that pairing trains on the 2,868 `tempAll`
+images listed in the manifest. Point `image_dir` at `./MLImages/All64` to use
+all 4,758.
+
+## GAN sample images
+
+`python generate_samples.py` writes `gan_samples.png` from the saved
+`generator_model.keras`, without retraining (dependencies: `requirements-gan.txt`).
+
+The per-epoch images in `gan_generated_images_*` are mostly white because of an
+old display bug (`* 255` on images already scaled to 0–1). The saved model was
+not affected.

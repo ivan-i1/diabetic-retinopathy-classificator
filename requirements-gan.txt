@@ -1,0 +1,7 @@
+# Newer Keras (seen with 3.16.0) crashes in model.save() with NumPy 1.x, which
+# TensorFlow 2.16.2 requires. 2.16.2 is the last TensorFlow for Intel Macs.
+tensorflow==2.16.2
+keras==3.12.0
+pandas
+matplotlib
+pytest
